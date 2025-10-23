@@ -3,6 +3,9 @@ import dotenv from "dotenv";
 import path from "path";
 import { fileURLToPath } from "url";
 
+dotenv.config();
+const app = express();
+
 import { connectDB } from "./config/db.js";
 import { createSessionMiddleware, userMiddleware } from "./config/sessionConfig.js";
 import homeRoutes from "./routes/homeRoutes.js";
@@ -13,9 +16,8 @@ import profileRouter from "./routes/profileRoutes.js";
 import likeRouter from "./routes/likeRoutes.js";
 import commentRouter from "./routes/commentRoutes.js";
 import showLikedVideosRouter from "./routes/likedVideosRoutes.js";
+import streamingRoutes from "./routes/streamingRoutes.js";
 
-dotenv.config();
-const app = express();
 
 
 // Fix __dirname
@@ -44,6 +46,7 @@ app.use("/user",profileRouter);
 app.use("/decideLikeDislike", likeRouter);
 app.use("/comments", commentRouter);
 app.use("/user",showLikedVideosRouter);
+app.use("/stream", streamingRoutes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
