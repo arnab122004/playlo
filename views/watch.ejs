@@ -70,46 +70,96 @@
     </div>
   </div>
 
+  
   <script>
-    const isLoggedIn = document.body.dataset.loggedin === "true";
-    const videoId = "<%= video._id %>";
-    const likeBtn = document.getElementById("likeBtn");
-    const dislikeBtn = document.getElementById("dislikeBtn");
-    const likeCountEl = document.getElementById("likeCount");
-    const dislikeCountEl = document.getElementById("dislikeCount");
+  //first like dislike handeler 
+  const isLoggedIn = document.body.dataset.loggedin === "true";
+  const videoId = "<%= video._id %>";
+  const likeBtn = document.getElementById("likeBtn");
+  const dislikeBtn = document.getElementById("dislikeBtn");
+  const likeCountEl = document.getElementById("likeCount");
+  const dislikeCountEl = document.getElementById("dislikeCount");
 
-    async function handleLikeDislike(type) {
-      if (!isLoggedIn) return alert("Please login to like or dislike videos.");
+  let likeCooldown = false; // to prevent rapid multiple clicks
 
-      const endpoint = type === "like" 
-        ? `/decideLikeDislike/like/${videoId}` 
-        : `/decideLikeDislike/dislike/${videoId}`;
+  async function handleLikeDislike(type) {
+    if (!isLoggedIn) return alert("Please login to like or dislike videos.");
+    if (likeCooldown) return; // prevent rapid spam clicks
+    likeCooldown = true;
 
-      try {
-        const res = await fetch(endpoint, { method: "POST" });
-        const data = await res.json();
+    // Read current counts
+    const oldLikeText = likeCountEl.textContent;
+    const oldDislikeText = dislikeCountEl.textContent;
+    const oldLikes = parseInt(oldLikeText.replace("Likes: ", ""));
+    const oldDislikes = parseInt(oldDislikeText.replace("Dislikes: ", ""));
 
-        if (data.success) {
-          likeCountEl.textContent = `Likes: ${data.likeCount}`;
-          dislikeCountEl.textContent = `Dislikes: ${data.dislikeCount}`;
-
-          if (type === "like") {
-            likeBtn.classList.toggle("active");
-            dislikeBtn.classList.remove("active");
-          } else {
-            dislikeBtn.classList.toggle("active");
-            likeBtn.classList.remove("active");
-          }
-        } else alert("Error updating like/dislike");
-      } catch (err) {
-        console.error(err);
-        alert("Server error");
+    // Determine optimistic UI update
+    if (type === "like") {
+      const alreadyLiked = likeBtn.classList.contains("active");
+      if (alreadyLiked) {
+        likeBtn.classList.remove("active");
+        likeCountEl.textContent = `Likes: ${oldLikes - 1}`;
+      } else {
+        likeBtn.classList.add("active");
+        dislikeBtn.classList.remove("active");
+        likeCountEl.textContent = `Likes: ${oldLikes + 1}`;
+        if (dislikeBtn.classList.contains("active")) {
+          dislikeBtn.classList.remove("active");
+          dislikeCountEl.textContent = `Dislikes: ${oldDislikes - 1}`;
+        }
+      }
+    } else {
+      const alreadyDisliked = dislikeBtn.classList.contains("active");
+      if (alreadyDisliked) {
+        dislikeBtn.classList.remove("active");
+        dislikeCountEl.textContent = `Dislikes: ${oldDislikes - 1}`;
+      } else {
+        dislikeBtn.classList.add("active");
+        likeBtn.classList.remove("active");
+        dislikeCountEl.textContent = `Dislikes: ${oldDislikes + 1}`;
+        if (likeBtn.classList.contains("active")) {
+          likeBtn.classList.remove("active");
+          likeCountEl.textContent = `Likes: ${oldLikes - 1}`;
+        }
       }
     }
 
-    likeBtn.addEventListener("click", () => handleLikeDislike("like"));
-    dislikeBtn.addEventListener("click", () => handleLikeDislike("dislike"));
+    // API endpoint
+    const endpoint =
+      type === "like"
+        ? `/decideLikeDislike/like/${videoId}`
+        : `/decideLikeDislike/dislike/${videoId}`;
 
+    try {
+      const res = await fetch(endpoint, { method: "POST" });
+      const data = await res.json();
+
+      if (data.success) {
+        // Sync with actual server counts (ensures consistency)
+        likeCountEl.textContent = `Likes: ${data.likeCount}`;
+        dislikeCountEl.textContent = `Dislikes: ${data.dislikeCount}`;
+      } else {
+        // Revert if server rejected
+        likeCountEl.textContent = oldLikeText;
+        dislikeCountEl.textContent = oldDislikeText;
+        alert("Error updating like/dislike");
+      }
+    } catch (err) {
+      console.error(err);
+      // Revert on network/server failure
+      likeCountEl.textContent = oldLikeText;
+      dislikeCountEl.textContent = oldDislikeText;
+      alert("Server error");
+    } finally {
+      setTimeout(() => (likeCooldown = false), 700); // 0.7s cooldown
+    }
+  }
+
+  likeBtn.addEventListener("click", () => handleLikeDislike("like"));
+  dislikeBtn.addEventListener("click", () => handleLikeDislike("dislike"));
+</script>
+
+  <script>
     // Comments
     const commentForm = document.getElementById("commentForm");
     const commentText = document.getElementById("commentText");
