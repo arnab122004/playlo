@@ -50,3 +50,5 @@ app.use("/stream", streamingRoutes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+
+//error in otp servive sendgrid api key expair need to generate new api key and use this in environmental variable

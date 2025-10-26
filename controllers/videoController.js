@@ -53,7 +53,7 @@ if (thumbnailFile) {
       uploader: req.session.user._id,
     });
 
-    console.log("Video saved in MongoDB:", video);
+    
     res.redirect("/");
   } catch (err) {
     console.error("Upload failed:", err);
